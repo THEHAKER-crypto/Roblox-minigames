@@ -1,0 +1,518 @@
+(function(){
+    if(typeof THREE === 'undefined'){
+        let script = document.createElement('script');
+        script.src = "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js";
+        script.onload = init;
+        document.head.appendChild(script);
+    } else { init(); }
+
+    function init(){
+        // ===== Loading Screen =====
+        const loadingDiv = document.createElement('div');
+        loadingDiv.style.position = 'fixed';
+        loadingDiv.style.top = '0';
+        loadingDiv.style.left = '0';
+        loadingDiv.style.width = '100%';
+        loadingDiv.style.height = '100%';
+        loadingDiv.style.backgroundColor = '#000';
+        loadingDiv.style.display = 'flex';
+        loadingDiv.style.flexDirection = 'column';
+        loadingDiv.style.justifyContent = 'center';
+        loadingDiv.style.alignItems = 'center';
+        loadingDiv.style.zIndex = '9999';
+
+        const loadingImg = document.createElement('img');
+        loadingImg.src = 'https://images.seeklogo.com/logo-png/30/1/roblox-logo-png_seeklogo-306663.png';
+        loadingImg.style.maxWidth = '50%';
+        loadingImg.style.maxHeight = '50%';
+        loadingDiv.appendChild(loadingImg);
+
+        const barContainer = document.createElement('div');
+        barContainer.style.width = '50%';
+        barContainer.style.height = '20px';
+        barContainer.style.backgroundColor = '#333';
+        barContainer.style.border = '2px solid #fff';
+        barContainer.style.marginTop = '20px';
+        barContainer.style.display = 'none';
+        loadingDiv.appendChild(barContainer);
+
+        const barFill = document.createElement('div');
+        barFill.style.width = '0%';
+        barFill.style.height = '100%';
+        barFill.style.backgroundColor = '#00ff00';
+        barContainer.appendChild(barFill);
+
+        document.body.appendChild(loadingDiv);
+
+        setTimeout(() => {
+            barContainer.style.display = 'block';
+            let loadPercent = 0;
+            const loadInterval = setInterval(() => {
+                loadPercent += 1;
+                barFill.style.width = loadPercent + '%';
+                if(loadPercent >= 100){
+                    clearInterval(loadInterval);
+                    loadingDiv.remove();
+                    showHomePage();
+                }
+            }, 30);
+        }, 2000);
+
+        // ===== Homepage =====
+        function showHomePage(){
+            const homeDiv = document.createElement('div');
+            homeDiv.style.position = 'fixed';
+            homeDiv.style.top = '0';
+            homeDiv.style.left = '0';
+            homeDiv.style.width = '100%';
+            homeDiv.style.height = '100%';
+            homeDiv.style.backgroundColor = '#87CEEB';
+            homeDiv.style.display = 'flex';
+            homeDiv.style.flexDirection = 'column';
+            homeDiv.style.justifyContent = 'center';
+            homeDiv.style.alignItems = 'center';
+            homeDiv.style.zIndex = '999';
+            document.body.appendChild(homeDiv);
+
+            const title = document.createElement('img');
+            title.src = 'https://images.seeklogo.com/logo-png/30/1/roblox-logo-png_seeklogo-306663.png';
+            title.style.maxWidth = '30%';
+            title.style.marginBottom = '40px';
+            homeDiv.appendChild(title);
+
+            const buttonsDiv = document.createElement('div');
+            buttonsDiv.style.display = 'flex';
+            buttonsDiv.style.flexDirection = 'row';
+            homeDiv.appendChild(buttonsDiv);
+
+            const buttons = [
+                {name:'Classic', action:() => { homeDiv.remove(); loadClassic(); }},
+                {name:'Jailbreak', action:() => { homeDiv.remove(); loadJailbreak(); }},
+                {name:'Obby', action:() => { homeDiv.remove(); loadObby(); }},
+                {name:'Natural Disaster', action:() => { homeDiv.remove(); loadNaturalDisaster(); }},
+                {name:'Server Down', action:() => { alert("Server Down 😎 Retro vibes!"); }}
+            ];
+
+            buttons.forEach(b=>{
+                const btn = document.createElement('button');
+                btn.innerText = b.name;
+                btn.style.padding = '20px 30px';
+                btn.style.margin = '10px';
+                btn.style.fontSize = '20px';
+                btn.style.cursor = 'pointer';
+                btn.style.border = '3px solid #000';
+                btn.style.backgroundColor = '#fff';
+                btn.onclick = b.action;
+                buttonsDiv.appendChild(btn);
+            });
+        }
+
+        // ===== Character =====
+        function createCharacter(){
+            const headMat = new THREE.MeshBasicMaterial({color:0xffcc99});
+            const torsoMat = new THREE.MeshBasicMaterial({color:0x0000ff});
+            const armMat = new THREE.MeshBasicMaterial({color:0xffff00});
+            const legMat = new THREE.MeshBasicMaterial({color:0xff0000});
+
+            const headSize = 0.2;
+            const torsoW = 0.3, torsoH = 0.45, torsoD = 0.2;
+            const armW = 0.08, armH = 0.45, armD = 0.08;
+            const legW = 0.1, legH = 0.45, legD = 0.1;
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(headSize, headSize, headSize), headMat);
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoD), torsoMat);
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(armW, armH, armD), armMat);
+            const rightArm = new THREE.Mesh(new THREE.BoxGeometry(armW, armH, armD), armMat);
+            const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(legW, legH, legD), legMat);
+            const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(legW, legH, legD), legMat);
+
+            torso.position.y = legH + torsoH/2;
+            head.position.y = torso.position.y + torsoH/2 + headSize/2;
+            leftArm.position.set(-(torsoW/2 + armW/2), torso.position.y, 0);
+            rightArm.position.set(torsoW/2 + armW/2, torso.position.y, 0);
+            leftLeg.position.set(-torsoW/4, legH/2, 0);
+            rightLeg.position.set(torsoW/4, legH/2, 0);
+
+            const noob = new THREE.Group();
+            noob.add(torso, head, leftArm, rightArm, leftLeg, rightLeg);
+
+            const scale = 0.25;
+            noob.scale.set(scale, scale, scale);
+            noob.position.y = legH * scale;
+
+            return {noob,leftArm,rightArm,leftLeg,rightLeg,legH,scale};
+        }
+
+        // ===== Menu =====
+        function addMenu(renderer, resetCallback, leaveCallback){
+            const menuBtn = document.createElement('img');
+            menuBtn.src = 'https://devforum-uploads.s3.dualstack.us-east-2.amazonaws.com/uploads/original/5X/1/1/1/7/1117946ed9bdb9d5762a6afd3ab4cfabea10dadd.png';
+            menuBtn.style.position = 'fixed';
+            menuBtn.style.top = '10px';
+            menuBtn.style.right = '10px';
+            menuBtn.style.width = '50px';
+            menuBtn.style.cursor = 'pointer';
+            menuBtn.style.zIndex = '9999';
+            document.body.appendChild(menuBtn);
+
+            const menuDiv = document.createElement('div');
+            menuDiv.style.position = 'fixed';
+            menuDiv.style.top = '70px';
+            menuDiv.style.right = '10px';
+            menuDiv.style.width = '200px';
+            menuDiv.style.backgroundColor = '#fff';
+            menuDiv.style.border = '2px solid #000';
+            menuDiv.style.display = 'none';
+            menuDiv.style.flexDirection = 'column';
+            menuDiv.style.zIndex = '9999';
+            document.body.appendChild(menuDiv);
+
+            const resetBtn = document.createElement('button');
+            resetBtn.innerText = 'Reset';
+            resetBtn.style.padding = '10px';
+            resetBtn.style.margin = '5px';
+            resetBtn.style.cursor = 'pointer';
+            resetBtn.onclick = resetCallback;
+            menuDiv.appendChild(resetBtn);
+
+            const leaveBtn = document.createElement('button');
+            leaveBtn.innerText = 'Leave';
+            leaveBtn.style.padding = '10px';
+            leaveBtn.style.margin = '5px';
+            leaveBtn.style.cursor = 'pointer';
+            leaveBtn.onclick = leaveCallback;
+            menuDiv.appendChild(leaveBtn);
+
+            document.addEventListener('keydown', e=>{
+                if(e.key === 'Backspace'){
+                    menuDiv.style.display = menuDiv.style.display==='flex'?'none':'flex';
+                }
+            });
+
+            return menuDiv;
+        }
+
+        // ===== Game Scene =====
+        function setupGameScene(createEnvironment){
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x888888);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({antialias:true});
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            renderer.domElement.style.position = 'fixed';
+            renderer.domElement.style.top = '0';
+            renderer.domElement.style.left = '0';
+            renderer.domElement.style.width = '100%';
+            renderer.domElement.style.height = '100%';
+            renderer.domElement.style.cursor = 'none';
+
+            renderer.domElement.addEventListener('click', ()=> {
+                renderer.domElement.requestPointerLock();
+                renderer.domElement.style.cursor = 'none';
+            });
+
+            let {noob,leftArm,rightArm,leftLeg,rightLeg,legH,scale} = createCharacter();
+            scene.add(noob);
+
+            const keys = {};
+            document.addEventListener('keydown', e=>keys[e.key.toLowerCase()]=true);
+            document.addEventListener('keyup', e=>keys[e.key.toLowerCase()]=false);
+
+            let yaw = 0;
+            let pitch = 0;
+            document.addEventListener('mousemove', e=>{
+                if(document.pointerLockElement === renderer.domElement){
+                    yaw -= e.movementX * 0.002;
+                    pitch -= e.movementY * 0.002;
+                    pitch = Math.max(-Math.PI/2, Math.min(Math.PI/2, pitch));
+                }
+            });
+
+            let velY = 0;
+            const gravity = -0.02;
+            const speed = 0.05;
+            let walkCycle = 0;
+
+            let envObjs = [];
+            createEnvironment(scene, envObjs, noob, legH, scale, renderer);
+
+            const menuDiv = addMenu(renderer, ()=>{
+                renderer.domElement.remove();
+                document.querySelectorAll('img, div, button').forEach(el=>el.remove());
+                setupGameScene(createEnvironment);
+            }, ()=>{
+                renderer.domElement.remove();
+                document.querySelectorAll('img, div, button').forEach(el=>el.remove());
+                showHomePage();
+            });
+
+            document.addEventListener('keydown', e=>{
+                if(e.key === 'Escape'){
+                    document.exitPointerLock();
+                    renderer.domElement.style.cursor = 'auto';
+                }
+            });
+
+            function animate(){
+                requestAnimationFrame(animate);
+
+                let moving = false;
+
+                const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+                const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+                let move = new THREE.Vector3();
+                if(keys['w']) { move.add(forward); moving=true; }
+                if(keys['s']) { move.sub(forward); moving=true; }
+                if(keys['a']) { move.sub(right); moving=true; }
+                if(keys['d']) { move.add(right); moving=true; }
+
+                if(move.length() > 0){
+                    move.normalize().multiplyScalar(speed);
+                    noob.position.add(move);
+                }
+
+                if(moving) walkCycle += 0.15;
+                leftArm.rotation.x = Math.sin(walkCycle)*0.5;
+                rightArm.rotation.x = -Math.sin(walkCycle)*0.5;
+                leftLeg.rotation.x = -Math.sin(walkCycle)*0.5;
+                rightLeg.rotation.x = Math.sin(walkCycle)*0.5;
+
+                if(keys[' '] && noob.position.y <= legH*scale + 0.001) velY = 0.25;
+                velY += gravity;
+                noob.position.y += velY;
+
+                // Collision detection with all env objects
+                envObjs.forEach(obj=>{
+                    const objMin = obj.position.clone().sub(new THREE.Vector3(obj.scale.x/2,obj.scale.y/2,obj.scale.z/2));
+                    const objMax = obj.position.clone().add(new THREE.Vector3(obj.scale.x/2,obj.scale.y/2,obj.scale.z/2));
+                    if(noob.position.x > objMin.x && noob.position.x < objMax.x &&
+                       noob.position.z > objMin.z && noob.position.z < objMax.z &&
+                       noob.position.y - legH*scale <= objMax.y && noob.position.y - legH*scale >= objMin.y){
+                        noob.position.y = objMax.y + legH*scale;
+                        velY = 0;
+                    }
+                });
+
+                if(noob.position.y < legH*scale) noob.position.y = legH*scale;
+
+                const camOffset = new THREE.Vector3(0,0.25,0.6).applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
+                camera.position.copy(noob.position).add(camOffset);
+                camera.lookAt(noob.position.clone().add(new THREE.Vector3(0,0.2,0)));
+                if(moving) noob.rotation.y = yaw;
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', ()=>{
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // ===== Classic =====
+        function loadClassic(){
+            setupGameScene((scene, envObjs)=>{
+                const ground = new THREE.Mesh(new THREE.BoxGeometry(50,1,50), new THREE.MeshBasicMaterial({color:0x00ff00}));
+                ground.position.y = -0.5;
+                scene.add(ground);
+                envObjs.push(ground);
+
+                const landmarkMat = new THREE.MeshBasicMaterial({color:0xff0000});
+                for(let i=0;i<20;i++){
+                    const box = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.5), landmarkMat);
+                    box.position.set((Math.random()-0.5)*40,0.25,(Math.random()-0.5)*40);
+                    scene.add(box);
+                    envObjs.push(box);
+                }
+            });
+        }
+
+        // ===== Jailbreak =====
+        function loadJailbreak(){
+            setupGameScene((scene, envObjs)=>{
+                const ground = new THREE.Mesh(new THREE.BoxGeometry(50,1,50), new THREE.MeshBasicMaterial({color:0x00ff00}));
+                ground.position.y = -0.5;
+                scene.add(ground);
+                envObjs.push(ground);
+
+                const prison = new THREE.Mesh(new THREE.BoxGeometry(5,3,5), new THREE.MeshBasicMaterial({color:0x888888}));
+                prison.position.set(0,1.5,0);
+                scene.add(prison);
+                envObjs.push(prison);
+
+                const gate = new THREE.Mesh(new THREE.BoxGeometry(1,2,0.1), new THREE.MeshBasicMaterial({color:0x333333}));
+                gate.position.set(0,1,2.5);
+                scene.add(gate);
+                envObjs.push(gate);
+            });
+        }
+
+        // ===== Obby =====
+        function loadObby(){
+            setupGameScene((scene, envObjs, noob, legH, scale)=>{
+                const colors = [0xff0000,0xffa500,0xffff00,0x00ff00,0x00ffff,0x0000ff,0xff00ff,0xffffff,0x888888,0x00ff88];
+                let xPos = -10;
+                for(let i=0;i<10;i++){
+                    const plat = new THREE.Mesh(new THREE.BoxGeometry(2,0.3,2), new THREE.MeshBasicMaterial({color: colors[i%colors.length]}));
+                    plat.position.set(xPos,0.15,0);
+                    scene.add(plat);
+                    envObjs.push(plat);
+                    xPos += 2 + Math.random()*0.5; // closer, small gaps
+                }
+
+                // Completion popup
+                function checkCompletion(){
+                    const lastPlat = envObjs[envObjs.length-1];
+                    if(Math.abs(noob.position.x - lastPlat.position.x)<1 && noob.position.y < 1){
+                        if(!document.querySelector('#obbyComplete')){
+                            const popup = document.createElement('div');
+                            popup.id = 'obbyComplete';
+                            popup.style.position = 'fixed';
+                            popup.style.top = '50%';
+                            popup.style.left = '50%';
+                            popup.style.transform = 'translate(-50%, -50%)';
+                            popup.style.padding = '30px';
+                            popup.style.backgroundColor = '#fff';
+                            popup.style.border = '3px solid #000';
+                            popup.innerText = 'You completed the Obby! 🎉';
+                            const closeBtn = document.createElement('button');
+                            closeBtn.innerText = 'Close';
+                            closeBtn.style.marginTop = '10px';
+                            closeBtn.onclick = ()=>popup.remove();
+                            popup.appendChild(closeBtn);
+                            document.body.appendChild(popup);
+                        }
+                    } else requestAnimationFrame(checkCompletion);
+                }
+                checkCompletion();
+            });
+        }
+
+        // ===== Natural Disaster =====
+        function loadNaturalDisaster(){
+            setupGameScene((scene, envObjs, noob, legH, scale, renderer)=>{
+                const ground = new THREE.Mesh(new THREE.BoxGeometry(50,1,50), new THREE.MeshBasicMaterial({color:0x00ff00}));
+                ground.position.y = -0.5;
+                scene.add(ground);
+                envObjs.push(ground);
+
+                if(!document.querySelector('#ndPopup')){
+                    const popup = document.createElement('div');
+                    popup.id = 'ndPopup';
+                    popup.style.position = 'fixed';
+                    popup.style.top = '50%';
+                    popup.style.left = '50%';
+                    popup.style.transform = 'translate(-50%, -50%)';
+                    popup.style.padding = '20px';
+                    popup.style.backgroundColor = '#fff';
+                    popup.style.border = '3px solid #000';
+                    popup.innerText = 'Survive the disasters for 60 seconds!';
+                    const closeBtn = document.createElement('button');
+                    closeBtn.innerText = 'Close';
+                    closeBtn.style.marginTop = '10px';
+                    closeBtn.onclick = ()=>popup.remove();
+                    popup.appendChild(closeBtn);
+                    document.body.appendChild(popup);
+                }
+
+                noob.position.set(0,0.25,0); // reset player start
+                const startTime = Date.now();
+
+                // Fire Rain
+                function spawnFire(){
+                    const fire = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.5), new THREE.MeshBasicMaterial({color:0xff4500}));
+                    fire.position.set((Math.random()-0.5)*40,10,(Math.random()-0.5)*40);
+                    scene.add(fire);
+                    function moveFire(){
+                        fire.position.y -= 0.35; // faster
+                        if(noob.position.distanceTo(fire.position)<0.5) noob.position.set(0,0.25,0); // death reset
+                        if(fire.position.y > -5) requestAnimationFrame(moveFire);
+                        else scene.remove(fire);
+                    }
+                    moveFire();
+                }
+
+                // Tornado - spinning downward funnel
+                const tornadoGroup = new THREE.Group();
+                scene.add(tornadoGroup);
+
+                const tornadoMaterial = new THREE.MeshBasicMaterial({color:0xaaaaaa, wireframe:true});
+                const rings = [];
+                const ringCount = 10;
+                for(let i=0;i<ringCount;i++){
+                    const ring = new THREE.Mesh(new THREE.CylinderGeometry(i*0.2+0.5,i*0.2+0.2,0.2,6), tornadoMaterial);
+                    ring.position.y = i*0.3+1;
+                    tornadoGroup.add(ring);
+                    rings.push(ring);
+                }
+
+                tornadoGroup.position.set(0,0,0);
+                let tornadoAngle = 0;
+                function moveTornado(){
+                    tornadoAngle += 0.05;
+                    tornadoGroup.position.x = Math.cos(tornadoAngle)*15;
+                    tornadoGroup.position.z = Math.sin(tornadoAngle)*15;
+                    tornadoGroup.rotation.y += 0.1;
+
+                    // Move funnel downward
+                    tornadoGroup.position.y -= 0.02;
+                    if(tornadoGroup.position.y < 0) tornadoGroup.position.y = 0;
+
+                    // Check collision with player
+                    const dist = new THREE.Vector3(noob.position.x - tornadoGroup.position.x, 0, noob.position.z - tornadoGroup.position.z).length();
+                    if(dist < 1.5 && noob.position.y < tornadoGroup.position.y + ringCount*0.3){
+                        noob.position.set(0,0.25,0);
+                    }
+
+                    if(Date.now()-startTime < 60000) requestAnimationFrame(moveTornado);
+                }
+                moveTornado();
+
+                // Tsunami
+                const tsunami = new THREE.Mesh(new THREE.BoxGeometry(50,5,1), new THREE.MeshBasicMaterial({color:0x0000ff}));
+                tsunami.position.set(0,2.5,-25);
+                scene.add(tsunami);
+                function moveTsunami(){
+                    tsunami.position.z += 0.3;
+                    if(tsunami.position.z < 25) requestAnimationFrame(moveTsunami);
+                }
+
+                // Disaster loop
+                function disasterLoop(){
+                    spawnFire();
+                    setTimeout(spawnFire,300); // faster fire
+                    if(Date.now()-startTime < 60000) requestAnimationFrame(disasterLoop);
+                    else moveTsunami();
+                }
+                disasterLoop();
+
+                // Win popup after 60s
+                setTimeout(()=>{
+                    if(!document.querySelector('#ndComplete')){
+                        const winPopup = document.createElement('div');
+                        winPopup.id = 'ndComplete';
+                        winPopup.style.position = 'fixed';
+                        winPopup.style.top = '50%';
+                        winPopup.style.left = '50%';
+                        winPopup.style.transform = 'translate(-50%, -50%)';
+                        winPopup.style.padding = '30px';
+                        winPopup.style.backgroundColor = '#fff';
+                        winPopup.style.border = '3px solid #000';
+                        winPopup.innerText = 'You survived the disasters! 🎉';
+                        const closeBtn = document.createElement('button');
+                        closeBtn.innerText = 'Close';
+                        closeBtn.style.marginTop = '10px';
+                        closeBtn.onclick = ()=>winPopup.remove();
+                        winPopup.appendChild(closeBtn);
+                        document.body.appendChild(winPopup);
+                    }
+                },60000);
+            });
+        }
+    }
+})();
