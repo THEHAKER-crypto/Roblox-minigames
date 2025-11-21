@@ -1,0 +1,145 @@
+const canvas = document.createElement("canvas");
+canvas.width = 800;
+canvas.height = 600;
+document.body.appendChild(canvas);
+const ctx = canvas.getContext("2d");
+
+let platforms = [
+  { x: 50, y: 550, width: 200, height: 10 },
+  { x: 300, y: 450, width: 200, height: 10 },
+  { x: 550, y: 350, width: 200, height: 10 },
+  { x: 50, y: 250, width: 200, height: 10 },
+  { x: 300, y: 150, width: 200, height: 10 }
+];
+
+// Players spawn on different platforms
+let player1 = { x: 100, y: 500, width: 30, height: 30, color: 'blue', speed: 5, dx: 0, dy: 0, jumpHeight: -12, grounded: false, doubleJump: true };
+let player2 = { x: 600, y: 500, width: 30, height: 30, color: 'red', speed: 5, dx: 0, dy: 0, jumpHeight: -12, grounded: false, doubleJump: true };
+
+let isPlayer1It = true;
+let timer = 60;
+
+const keys1 = { w: false, a: false, d: false }; 
+const keys2 = { i: false, j: false, l: false, ArrowUp: false, ArrowLeft: false, ArrowRight: false }; 
+
+window.addEventListener('keydown', (e) => {
+    if (e.key in keys1) keys1[e.key] = true;
+    if (e.key in keys2) keys2[e.key] = true;
+});
+window.addEventListener('keyup', (e) => {
+    if (e.key in keys1) keys1[e.key] = false;
+    if (e.key in keys2) keys2[e.key] = false;
+});
+
+function jump(player, key) {
+    if (key) {
+        if (player.grounded) {
+            player.dy = player.jumpHeight;
+            player.grounded = false;
+            player.doubleJump = true;
+        } else if (player.doubleJump) {
+            player.dy = player.jumpHeight;
+            player.doubleJump = false;
+        }
+    }
+}
+
+function updatePlayer(player, keys, leftKey1, rightKey1, jumpKey1, leftKey2, rightKey2, jumpKey2) {
+    player.dx = 0;
+    if (keys[leftKey1] || keys[leftKey2]) player.dx = -player.speed;
+    if (keys[rightKey1] || keys[rightKey2]) player.dx = player.speed;
+    jump(player, keys[jumpKey1] || keys[jumpKey2]);
+
+    player.dy += 0.5;
+
+    player.x += player.dx;
+    player.y += player.dy;
+
+    let wasGrounded = player.grounded;
+    player.grounded = false;
+
+    for (let platform of platforms) {
+        if (player.y + player.height > platform.y && player.y + player.height < platform.y + player.dy + 5 &&
+            player.x + player.width > platform.x && player.x < platform.x + platform.width) {
+            player.y = platform.y - player.height;
+            player.dy = 0;
+            player.grounded = true;
+            player.doubleJump = true;
+        }
+    }
+
+    if (player.y > canvas.height) {
+        respawnPlayer(player);
+    }
+
+    if (player.x < 0) player.x = 0;
+    if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+}
+
+function respawnPlayer(player) {
+    let safePlatform = platforms[Math.floor(Math.random() * platforms.length)];
+    player.x = safePlatform.x + safePlatform.width / 2 - player.width / 2;
+    player.y = safePlatform.y - player.height;
+    player.dy = 0;
+}
+
+function checkTag() {
+    if (Math.abs(player1.x - player2.x) < 30 && Math.abs(player1.y - player2.y) < 30) {
+        isPlayer1It = !isPlayer1It;
+    }
+}
+
+function drawPlayer(player, isIt) {
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Draw face
+    ctx.fillStyle = "white";
+    ctx.fillRect(player.x + 8, player.y + 10, 5, 5); 
+    ctx.fillRect(player.x + 18, player.y + 10, 5, 5); 
+    ctx.fillStyle = "black";
+    ctx.fillRect(player.x + 12, player.y + 20, 6, 3);
+
+    // Display "IT" above the tagged player
+    if (isIt) {
+        ctx.fillStyle = "black";
+        ctx.font = "16px Arial";
+        ctx.fillText("IT", player.x + 6, player.y - 10); 
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "black";
+    platforms.forEach(p => ctx.fillRect(p.x, p.y, p.width, p.height));
+
+    drawPlayer(player1, isPlayer1It);
+    drawPlayer(player2, !isPlayer1It);
+
+    ctx.fillStyle = "black";
+    ctx.font = "20px Arial";
+    ctx.fillText(`Time Left: ${timer}s`, 10, 20);
+}
+
+function gameLoop() {
+    updatePlayer(player1, keys1, "a", "d", "w", "", "", "");
+    updatePlayer(player2, keys2, "j", "l", "i", "ArrowLeft", "ArrowRight", "ArrowUp");
+    checkTag();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function startTimer() {
+    let timerInterval = setInterval(() => {
+        timer--;
+        if (timer <= 0) {
+            clearInterval(timerInterval);
+            alert(isPlayer1It ? "Player 2 Wins!" : "Player 1 Wins!");
+            location.reload();
+        }
+    }, 1000);
+}
+
+startTimer();
+gameLoop();
